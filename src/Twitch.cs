@@ -36,7 +36,7 @@ namespace LiveAnnouncer
     internal static class TwitchApi
     {
         /// <summary>dev.twitch.tv に「Public」で登録したアプリの Client ID(公開してよい値)。</summary>
-        public const string ClientId = "";
+        public const string ClientId = "php0gxuuy6yg5bk71xqet5w1v7yjqu";
 
         public static bool Configured => ClientId.Length > 0;
 
