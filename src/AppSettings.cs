@@ -24,6 +24,14 @@ namespace LiveAnnouncer
         /// <summary>DPAPI で暗号化したパスワード。空なら OBS の設定ファイルから読む。</summary>
         [DataMember] public string ObsProtectedPassword;
 
+        /// <summary>告知する配信先: auto(OBS の配信先で判断) / youtube / twitch / both。</summary>
+        [DataMember] public string Platform;
+        [DataMember] public string TwitchLogin;
+        [DataMember] public string TwitchDisplayName;
+        [DataMember] public string TwitchAccessProtected;
+        [DataMember] public string TwitchRefreshProtected;
+        [DataMember] public long TwitchExpiresTicks;
+
         public const string DefaultTemplate = "🔴 配信はじめました！\n{title}\n{url}";
 
         public AppSettings() { SetDefaults(); }
@@ -40,6 +48,42 @@ namespace LiveAnnouncer
             ObsHost = "localhost";
             ObsPort = 0;
             ObsProtectedPassword = "";
+            Platform = "auto";
+            ClearTwitch();
+        }
+
+        // ------------------------------------------------------------ Twitch
+
+        public bool YouTubeConfigured => YouTubeLive.ChannelUrl(Channel) != null;
+        public bool TwitchLoggedIn => !string.IsNullOrEmpty(TwitchLogin) && !string.IsNullOrEmpty(TwitchRefreshProtected);
+        public string TwitchUrl => TwitchLoggedIn ? "https://www.twitch.tv/" + TwitchLogin : "";
+
+        public string TwitchAccessToken { get => Unprotect(TwitchAccessProtected); set => TwitchAccessProtected = Protect(value); }
+        public string TwitchRefreshToken { get => Unprotect(TwitchRefreshProtected); set => TwitchRefreshProtected = Protect(value); }
+        public DateTime TwitchExpiresUtc
+        {
+            get => new DateTime(Math.Max(0, TwitchExpiresTicks), DateTimeKind.Utc);
+            set => TwitchExpiresTicks = value.ToUniversalTime().Ticks;
+        }
+
+        public void ClearTwitch()
+        {
+            TwitchLogin = "";
+            TwitchDisplayName = "";
+            TwitchAccessProtected = "";
+            TwitchRefreshProtected = "";
+            TwitchExpiresTicks = 0;
+        }
+
+        // トークンやパスワードは Windows のユーザーに紐づけて暗号化して保存する
+        private static string Protect(string plain) => string.IsNullOrEmpty(plain) ? ""
+            : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), null, DataProtectionScope.CurrentUser));
+
+        private static string Unprotect(string data)
+        {
+            if (string.IsNullOrEmpty(data)) return "";
+            try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(data), null, DataProtectionScope.CurrentUser)); }
+            catch { return ""; }
         }
 
         public bool IsLocal =>

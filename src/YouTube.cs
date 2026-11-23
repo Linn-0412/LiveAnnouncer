@@ -102,36 +102,4 @@ namespace LiveAnnouncer
         }
     }
 
-    /// <summary>告知文を作って X の投稿画面を開く(ポストはユーザーが押す)。</summary>
-    internal static class XIntent
-    {
-        public static string Fill(string template, LiveInfo info, string fallbackUrl)
-        {
-            var now = DateTime.Now;
-            var values = new Dictionary<string, string>
-            {
-                ["{title}"] = info?.Title ?? "",
-                ["{url}"] = info != null ? info.Url : fallbackUrl,
-                ["{channel}"] = info?.Author ?? "",
-                ["{date}"] = now.ToString("M/d"),
-                ["{time}"] = now.ToString("H:mm"),
-            };
-            var lines = new List<string>();
-            foreach (var line in (template ?? AppSettings.DefaultTemplate).Replace("\r\n", "\n").Split('\n'))
-            {
-                var filled = line;
-                foreach (var kv in values) filled = filled.Replace(kv.Key, kv.Value);
-                // タイトルなどが取れず空になった行は消す(元から空の行は残す)
-                if (filled.Trim().Length == 0 && line.Trim().Length > 0) continue;
-                lines.Add(filled);
-            }
-            return string.Join("\n", lines).Trim();
-        }
-
-        public static void Open(string text)
-        {
-            var url = "https://x.com/intent/post?text=" + Uri.EscapeDataString(text);
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
-        }
-    }
 }

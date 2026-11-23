@@ -63,7 +63,7 @@ namespace LiveAnnouncer
 
             var s0 = AppSettings.Load();
             if (justUpdated) Balloon($"v{Updater.CurrentVersionText} に更新しました");
-            if (!AppSettings.Exists || YouTubeLive.ChannelUrl(s0.Channel) == null)
+            if (!AppSettings.Exists || (!s0.YouTubeConfigured && !s0.TwitchLoggedIn))
             {
                 Post(ShowSettings); // 初回は設定画面から
             }
@@ -141,20 +141,27 @@ namespace LiveAnnouncer
         {
             var s = AppSettings.Load();
             if (!s.Enabled || _announcing) return;
-            if (YouTubeLive.ChannelUrl(s.Channel) == null)
+            if (!s.YouTubeConfigured && !s.TwitchLoggedIn)
             {
-                Balloon("配信開始を検知しましたが、YouTube チャンネルが設定されていません", ToolTipIcon.Warning);
+                Balloon("配信開始を検知しましたが、YouTube のチャンネルも Twitch のログインも設定されていません", ToolTipIcon.Warning);
                 return;
             }
             _announcing = true;
             try
             {
-                Balloon("配信開始を検知しました。YouTube の配信ページを確認しています…");
-                var info = await YouTubeLive.WaitForLiveAsync(s.Channel, s.WaitForYouTubeSec);
-                XIntent.Open(XIntent.Fill(s.Template, info, YouTubeLive.LiveUrl(s.Channel)));
-                Balloon(info == null
-                    ? "YouTube の配信が見つからなかったので、チャンネルの /live のリンクで投稿画面を開きました"
-                    : "X の投稿画面を開きました。「ポスト」を押すと告知されます");
+                Balloon("配信開始を検知しました。配信ページを確認しています…");
+                var a = await Announcer.BuildAsync(s, _obs, wait: true);
+                if (a.Url.Length == 0)
+                {
+                    Balloon("告知できませんでした: " + string.Join(" / ", a.Notes), ToolTipIcon.Warning);
+                    return;
+                }
+                XIntent.Open(XIntent.Fill(s.Template, a));
+                var notes = a.Notes.Count > 0 ? "(" + string.Join(" / ", a.Notes) + ")" : "";
+                Balloon((a.Found
+                    ? "X の投稿画面を開きました。「ポスト」を押すと告知されます"
+                    : "配信が見つからなかったので、チャンネルのリンクで投稿画面を開きました") + notes,
+                    a.Notes.Count > 0 ? ToolTipIcon.Warning : ToolTipIcon.Info);
             }
             catch (Exception ex) { Balloon("告知できませんでした: " + ex.Message, ToolTipIcon.Error); }
             finally { _announcing = false; }
@@ -163,14 +170,17 @@ namespace LiveAnnouncer
         private async Task AnnounceNowAsync()
         {
             var s = AppSettings.Load();
-            if (YouTubeLive.ChannelUrl(s.Channel) == null) { ShowSettings(); return; }
+            if (!s.YouTubeConfigured && !s.TwitchLoggedIn) { ShowSettings(); return; }
             try
             {
-                var info = await YouTubeLive.LookupAsync(s.Channel);
-                XIntent.Open(XIntent.Fill(s.Template, info, YouTubeLive.LiveUrl(s.Channel)));
+                var a = await Announcer.BuildAsync(s, _obs, wait: false);
+                if (a.Url.Length == 0) { Balloon("告知できませんでした: " + string.Join(" / ", a.Notes), ToolTipIcon.Warning); return; }
+                XIntent.Open(XIntent.Fill(s.Template, a));
             }
             catch (Exception ex) { Balloon("告知できませんでした: " + ex.Message, ToolTipIcon.Error); }
         }
+
+        public ObsClient Obs => _obs;
 
         private void ToggleEnabled()
         {
