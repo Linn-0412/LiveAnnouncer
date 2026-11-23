@@ -1,11 +1,13 @@
 # LiveAnnouncer(配信告知ツール)
 
-OBS で配信を始めたら、YouTube の配信 URL・タイトル入りの **X(Twitter)投稿画面を自動で開く** Windows ツールです。
+OBS で配信を始めたら、YouTube / Twitch の配信 URL・タイトル入りの **X(Twitter)投稿画面を自動で開く** Windows ツールです。
 内容を確認して「ポスト」を押すだけで告知できます。
 
 - X の API は使いません(開発者登録・料金不要)
-- YouTube の API キーも不要(チャンネルの `/live` ページと公式 oEmbed から取得)
-- 告知文はテンプレートで自由に(`{title}` `{url}` `{channel}` `{date}` `{time}`)
+- YouTube は API キー不要(チャンネルの `/live` ページと公式 oEmbed から取得)
+- Twitch は公式 API(Helix)。デバイスコード方式でログイン(Public クライアント、シークレット不要、スコープなし)
+- 告知する配信先は「自動(OBS の配信先で判断)/ YouTube / Twitch / 両方」
+- 告知文はテンプレートで自由に(`{title}` `{url}` `{channel}` `{game}` `{youtube}` `{twitch}` `{date}` `{time}`)
 - タスクトレイに常駐。Windows 起動時の自動開始にも対応
 - OBS の WebSocket(v5)で配信開始を検知。同じ PC の OBS ならパスワード入力不要
 - 自動アップデート(署名検証済みのファイルだけ適用)
